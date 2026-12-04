@@ -1,4 +1,9 @@
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 const FORECAST =
@@ -13,8 +18,16 @@ if (FORECAST.length < 1 || FORECAST.length > 280) {
 }
 
 mkdirSync(outDir, { recursive: true });
-for (const entry of readdirSync(outDir)) {
-  rmSync(join(outDir, entry), { recursive: true, force: true });
+const outPath = join(outDir, "entry.txt");
+// Only remove our own previous output instead of wiping the whole
+// output directory — a mis-set MAKEFUN_OUTPUT_DIR must never delete
+// unrelated files the grader may have placed there.
+rmSync(outPath, { force: true });
+writeFileSync(outPath, FORECAST, "utf8");
+// Verify the round-trip: the file the grader reads must be exactly
+// the gated forecast, byte for byte.
+const written = readFileSync(outPath, "utf8");
+if (written !== FORECAST) {
+  throw new Error("entry.txt round-trip mismatch");
 }
-writeFileSync(join(outDir, "entry.txt"), FORECAST, "utf8");
 console.log(`wrote entry.txt (${FORECAST.length} chars) to ${outDir}`);
